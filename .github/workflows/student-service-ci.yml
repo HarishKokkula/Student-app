@@ -6,6 +6,7 @@ on:
     branches:
       - main
       - 'feature/**'
+      - 'ci/**'
 
   pull_request:
     branches:
@@ -15,6 +16,10 @@ on:
 
 permissions:
   contents: read
+
+concurrency:
+  group: student-service-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
 
@@ -76,7 +81,7 @@ jobs:
     needs: build-and-test
 
     # Publish images only on push, not pull requests
-    if: ${{ github.event_name == 'push' }}
+    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
 
     runs-on: ubuntu-latest
 
