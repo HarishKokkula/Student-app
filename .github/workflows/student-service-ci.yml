@@ -1,5 +1,5 @@
 
-name: Student Service CI
+name: Student Service CI and Docker Publish
 
 on:
   push:
@@ -15,6 +15,11 @@ on:
 
 permissions:
   contents: read
+  packages: write
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_NAME: ghcr.io/harishkokkula/student-service
 
 jobs:
 
@@ -25,7 +30,7 @@ jobs:
 
     services:
       mysql:
-        image: mysql:latest
+        image: mysql:26.10.0
         env:
           MYSQL_ROOT_PASSWORD: root
           MYSQL_DATABASE: datasource1
@@ -71,20 +76,19 @@ jobs:
           if-no-files-found: error
           retention-days: 5
 
-
   # JOB 2: Build and Publish Docker Image
-  build-and-push:
+  build-and-publish:
     name: Build and Push Student Service Image
-
     needs: build-and-test
 
-    # Publish images only on push, not pull requests
-    if: ${{ github.event_name == 'push' }}
+    # Publish only for push events, not pull requests
+    if: github.event_name == 'push'
 
     runs-on: ubuntu-latest
 
     permissions:
       contents: read
+      packages: write
 
     steps:
       - name: Checkout source code
@@ -96,25 +100,30 @@ jobs:
           name: student-service-jar
           path: target/
 
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v4
-
-      - name: Generate Docker image tags
+      # Generate Docker image tags
+      - name: Generate Docker metadata
         id: meta
         uses: docker/metadata-action@v6
         with:
-          images: ${{ vars.DOCKERHUB_USERNAME }}/student-service
+          images: ${{ env.IMAGE_NAME }}
           tags: |
             type=sha,format=long,prefix=sha-
             type=ref,event=branch
             type=raw,value=latest,enable=${{ github.ref == 'refs/heads/main' }}
 
-      - name: Login to Docker Hub
+      # Configure Docker Buildx
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      # GHCR LOGIN
+      - name: Login to GitHub Container Registry
         uses: docker/login-action@v4
         with:
-          username: ${{ vars.DOCKERHUB_USERNAME }}
-          password: ${{ secrets.DOCKERHUB_TOKEN }}
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
 
+      # Build and publish Docker image
       - name: Build and Push Docker Image
         uses: docker/build-push-action@v7
         with:
