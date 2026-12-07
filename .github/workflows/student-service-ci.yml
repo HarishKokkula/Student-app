@@ -52,9 +52,6 @@ jobs:
       - name: Display Java version
         run: java -version
 
-      - name: Display Maven version
-        run: ./mvnw -version
-
       - name: Make Maven Wrapper executable
         run: chmod +x mvnw
 
