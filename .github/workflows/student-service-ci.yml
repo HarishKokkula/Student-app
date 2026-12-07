@@ -20,7 +20,7 @@ jobs:
 
   # JOB 1: Build, Test and Package
   build-and-test:
-    name: Build and Test Student Service
+    name: Build, Test and Validate Student Service
     runs-on: ubuntu-latest
 
     services:
@@ -48,6 +48,12 @@ jobs:
           distribution: temurin
           java-version: '25'
           cache: maven
+
+      - name: Display Java version
+        run: java -version
+
+      - name: Display Maven version
+        run: ./mvnw -version
 
       - name: Make Maven Wrapper executable
         run: chmod +x mvnw
